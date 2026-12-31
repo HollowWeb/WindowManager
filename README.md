@@ -6,13 +6,14 @@ can write, click and scroll in them without opening the window.
 
 ## Start
 
-Made for and tested on Windows 11. Build it once with the [.NET 9 SDK](https://dotnet.microsoft.com/download) or newer:
+Made for and tested on Windows 11.
 
-```powershell
-dotnet publish src/WindowManager -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
-```
+1. Install the [.NET Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0), version 9 or newer, if you do not have it yet.
+2. Download `WindowManager.exe` from the [latest release](https://github.com/HollowWeb/WindowManager/releases/latest) and start it.
+   There is no installer.
 
-Then run `dist\WindowManager.exe`. On a PC without the SDK, it needs the .NET Desktop Runtime 9 or newer.
+The file is not signed, so Windows may warn you the first time. If you would rather not run a downloaded file, build it
+yourself, see [Building](#building).
 
 ## Using it
 
@@ -98,10 +99,11 @@ The settings are grouped into five areas:
 
 ## Building
 
-How to build it is under [Start](#start). This runs the tests:
+You need the [.NET 9 SDK](https://dotnet.microsoft.com/download) or newer. The finished program is then `dist\WindowManager.exe`.
 
 ```powershell
 dotnet test tests/WindowManager.Tests
+dotnet publish src/WindowManager -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
 ```
 
 | File | What it does |
