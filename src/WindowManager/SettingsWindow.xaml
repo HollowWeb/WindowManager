@@ -1,0 +1,116 @@
+<Window x:Class="WindowManager.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings" Width="780" Height="560" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Icon="app.ico" FontFamily="{StaticResource AppFont}" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <Style x:Key="Area" TargetType="TextBlock"><Setter Property="FontSize" Value="20" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Margin" Value="0,0,0,10" /></Style>
+        <Style x:Key="Section" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Margin" Value="0,14,0,0" /></Style>
+        <Style x:Key="Name" TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+        <Style x:Key="About" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource AppMuted}" /><Setter Property="FontSize" Value="12" /><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="Margin" Value="0,2,0,0" /></Style>
+        <Style x:Key="Row" TargetType="DockPanel"><Setter Property="Margin" Value="0,9" /></Style>
+        <Style x:Key="Texts" TargetType="StackPanel"><Setter Property="Margin" Value="0,0,20,0" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    </Window.Resources>
+    <DockPanel Background="{DynamicResource AppChrome}" TextElement.Foreground="{DynamicResource AppText}">
+        <ListBox x:Name="Areas" DockPanel.Dock="Left" Width="184" Padding="10,18" BorderThickness="0" Background="Transparent" SelectionChanged="OnArea" AutomationProperties.Name="Areas">
+            <ListBoxItem AutomationProperties.Name="General"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE713;" Margin="0,0,12,0" VerticalAlignment="Center" /><TextBlock Text="General" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+            <ListBoxItem AutomationProperties.Name="Performance"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xEC4A;" Margin="0,0,12,0" VerticalAlignment="Center" /><TextBlock Text="Performance" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+            <ListBoxItem AutomationProperties.Name="Writing"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE70F;" Margin="0,0,12,0" VerticalAlignment="Center" /><TextBlock Text="Writing" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+            <ListBoxItem AutomationProperties.Name="Attention"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xEA8F;" Margin="0,0,12,0" VerticalAlignment="Center" /><TextBlock Text="Attention" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+            <ListBoxItem AutomationProperties.Name="Shortcuts"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE765;" Margin="0,0,12,0" VerticalAlignment="Center" /><TextBlock Text="Shortcuts" VerticalAlignment="Center" /></StackPanel></ListBoxItem>
+        </ListBox>
+        <Button DockPanel.Dock="Bottom" Content="Done" IsDefault="True" IsCancel="True" HorizontalAlignment="Right" Padding="22,7" Margin="0,8,26,20" />
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <Grid x:Name="Pages" Margin="18,18,26,8">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Area}" Text="General" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <ComboBox x:Name="ThemeBox" DockPanel.Dock="Right" Width="180" SelectionChanged="OnChanged" AutomationProperties.Name="Theme">
+                            <ComboBoxItem Content="Same as Windows" /><ComboBoxItem Content="Light" /><ComboBoxItem Content="Dark" />
+                        </ComboBox>
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Theme" /></StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <ComboBox x:Name="OpenBox" DockPanel.Dock="Right" Width="180" SelectionChanged="OnChanged" AutomationProperties.Name="When you double-click a title">
+                            <ComboBoxItem Content="Open it on the canvas" /><ComboBoxItem Content="Open it where it is" /><ComboBoxItem Content="Write in it from here" />
+                        </ComboBox>
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="When you double-click a title" /><TextBlock Style="{StaticResource About}" Text="On the canvas: zooms in and puts the real window exactly on its card. Write from here: the window stays where it is, and you use it through its picture." /></StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <CheckBox x:Name="DragBox" DockPanel.Dock="Right" VerticalAlignment="Center" MinWidth="0" Click="OnChanged" AutomationProperties.Name="Add windows by dropping them on the canvas" />
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Add windows by dropping them on the canvas" /><TextBlock Style="{StaticResource About}" Text="Drag any window by its title bar and let go over the canvas." /></StackPanel>
+                    </DockPanel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Area}" Text="Performance" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Width="190">
+                            <Slider x:Name="LimitSlider" IsMoveToPointEnabled="True" Width="150" VerticalAlignment="Center" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="OnLimit" AutomationProperties.Name="Most windows on the canvas" />
+                            <TextBlock x:Name="LimitText" Width="32" Margin="8,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Most windows on the canvas" /><TextBlock Style="{StaticResource About}" Text="Stops the canvas from filling up. Windows already on it stay when you lower the limit." /></StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <CheckBox x:Name="LiveBox" DockPanel.Dock="Right" VerticalAlignment="Center" MinWidth="0" Click="OnChanged" AutomationProperties.Name="Live pictures" />
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Live pictures" /><TextBlock Style="{StaticResource About}" Text="Shows what is happening in each window. Turn it off to show only icons and use the least power." /></StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <CheckBox x:Name="CoveredBox" DockPanel.Dock="Right" VerticalAlignment="Center" MinWidth="0" Click="OnChanged" AutomationProperties.Name="Keep covered browsers moving" />
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Keep covered browsers moving" /><TextBlock Style="{StaticResource About}" Text="Browsers and apps like VS Code pause their picture while the manager covers them, except while you write in one. Turn this on to keep them live. It uses more power." /></StackPanel>
+                    </DockPanel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Area}" Text="Writing" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <CheckBox x:Name="ClickBox" DockPanel.Dock="Right" VerticalAlignment="Center" MinWidth="0" Click="OnChanged" AutomationProperties.Name="Click a picture to write in it" />
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Click a picture to write in it" /><TextBlock Style="{StaticResource About}" Text="The first click only gives that window your keyboard and mouse. It presses nothing in the window. When this is off, a click always selects." /></StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <CheckBox x:Name="ZoomBox" DockPanel.Dock="Right" VerticalAlignment="Center" MinWidth="0" Click="OnChanged" AutomationProperties.Name="Go to the window you click" />
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Go to the window you click" /><TextBlock Style="{StaticResource About}" Text="Moves the canvas so the window is completely visible and easy to read. A click on empty space returns to your view." /></StackPanel>
+                    </DockPanel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Area}" Text="Attention" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <CheckBox x:Name="AlertBox" DockPanel.Dock="Right" VerticalAlignment="Center" MinWidth="0" Click="OnChanged" AutomationProperties.Name="Light up windows that want attention" />
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Light up windows that want attention" /><TextBlock Style="{StaticResource About}" Text="For new messages and the like: when an app would flash in the taskbar, or the number of unread messages in its title goes up." /></StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <CheckBox x:Name="NoticeBox" DockPanel.Dock="Right" VerticalAlignment="Center" MinWidth="0" Click="OnChanged" AutomationProperties.Name="Also when an app shows a Windows notification" />
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Also when an app shows a Windows notification" /><TextBlock x:Name="NoticeAbout" Style="{StaticResource About}" Text="For example when Claude asks you something. The manager only sees which app it was, not the text." /></StackPanel>
+                    </DockPanel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Area}" Text="Shortcuts" />
+                    <TextBlock Style="{StaticResource About}" Text="To change a shortcut, click its box and press the new keys." />
+                    <TextBlock Style="{StaticResource Section}" Text="Work everywhere" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBox x:Name="ShowKeys" DockPanel.Dock="Right" VerticalAlignment="Center" Width="180" IsReadOnly="True" PreviewKeyDown="OnKeys" ToolTip="Click here and press the new keys" AutomationProperties.Name="Show or hide the manager" />
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Show or hide the manager" /><TextBlock Style="{StaticResource About}" Text="Also returns to your overview after using a window." /></StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBox x:Name="AddKeys" DockPanel.Dock="Right" VerticalAlignment="Center" Width="180" IsReadOnly="True" PreviewKeyDown="OnKeys" ToolTip="Click here and press the new keys" AutomationProperties.Name="Add the window you are using" />
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Add the window you are using" /><TextBlock Style="{StaticResource About}" Text="Puts it in the middle of the canvas." /></StackPanel>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Section}" Text="Work while you use the manager" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBox x:Name="NextKeys" DockPanel.Dock="Right" VerticalAlignment="Center" Width="180" IsReadOnly="True" PreviewKeyDown="OnKeys" ToolTip="Click here and press the new keys" AutomationProperties.Name="Write in the next window" />
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Write in the next window" /><TextBlock Style="{StaticResource About}" Text="Goes to windows that want attention first. Inside a group it stays in the group." /></StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBox x:Name="PreviousKeys" DockPanel.Dock="Right" VerticalAlignment="Center" Width="180" IsReadOnly="True" PreviewKeyDown="OnKeys" ToolTip="Click here and press the new keys" AutomationProperties.Name="Write in the previous window" />
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Write in the previous window" /><TextBlock Style="{StaticResource About}" Text="Other apps can use these keys while you are not in the manager." /></StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <ComboBox x:Name="GroupBox" DockPanel.Dock="Right" VerticalAlignment="Center" Width="180" SelectionChanged="OnChanged" AutomationProperties.Name="Go to a group">
+                            <ComboBoxItem Content="Alt + 1 to 9" /><ComboBoxItem Content="Ctrl + Shift + 1 to 9" /><ComboBoxItem Content="Off" />
+                        </ComboBox>
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Go to a group" /><TextBlock Style="{StaticResource About}" Text="Each group shows its number. Right-click its title to choose another one." /></StackPanel>
+                    </DockPanel>
+                    <TextBlock x:Name="Problem" Foreground="#E5534B" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,4,0,0" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</Window>
