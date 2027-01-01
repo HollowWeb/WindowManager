@@ -35,7 +35,7 @@ yourself, see [Building](#building).
 | Select a window | Click its title. For several: `Shift`+drag a box, or `Ctrl`+click |
 | Group | Select, then `Ctrl+G`. Drag windows into the frame to add them. Double-click the group's title to rename it |
 | Go to a group | `Alt` and the number on its title, `Alt+1` to `Alt+9`. The same key once more goes back. From there, `Ctrl+Alt+Right` writes in the group's first window |
-| Give a group another number | Right-click its title, **Key** |
+| Give a group another number | Click the number on its title. A group without one: right-click its title, **Number** |
 | Rearrange a group | Drag its windows. Drop one on another to swap them. The frame grows if you need more room |
 | Take a window out of a group | Drag it clearly out of the frame, until the frame lets go of it |
 | Mark | The circle on the card, **Mark** at the top, or `1` to `6` (`0` clears). Marks all selected windows at once |
@@ -85,6 +85,8 @@ The settings are grouped into five areas:
   (Windows settings, Privacy & security, Notifications) and the app's own notifications must be on.
 - **The keys for switching windows and going to groups** belong to the manager only while you are in it or write from it.
   Otherwise your other programs get them. A number without a group always stays free for your programs.
+- **A new group gets the lowest number that no group on the canvas has.** A group whose windows are not there right now, for
+  example after a restart, comes back with them. If its number was given to another group in the meantime, it gets a free one.
 - **Notes stay when their window closes.** They then lie on the canvas until you delete them. They do not count towards the
   limit, and only an empty note goes away by itself.
 - **Browsers and chats that cover each other** also pause their picture. Place them side by side if you want to watch both.

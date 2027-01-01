@@ -82,7 +82,7 @@ public sealed class Group
     public int Color { get; set; } = 1;
     public bool Folded { get; set; }
 
-    /// <summary>The number key that leads to this group: 1 to 9, 0 for none, or null when it never got one.</summary>
+    /// <summary>The number key that leads to this group: 1 to 9, 0 for none, or null when it still has to get one.</summary>
     public int? Key { get; set; }
 
     internal Group Copy() => new() { Id = Id, Name = Name, Color = Color, Folded = Folded, Key = Key };
@@ -495,12 +495,20 @@ public sealed class Workspace(Settings settings)
     public void SetKey(Group g, int key)
     {
         Checkpoint();
-        if (key > 0 && Groups.FirstOrDefault(o => o != g && o.Key == key) is { } other) other.Key = g.Key ?? 0;
-        g.Key = key;
+        if (key > 0 && GroupWithKey(key) is { } other && other != g) other.Key = g.Key ?? 0;
+        TakeKey(g, key);
         Commit();
     }
 
-    private int FreeKey() => Enumerable.Range(1, GroupKeys).FirstOrDefault(k => Groups.All(g => g.Key != k));
+    /// <summary>
+    /// A group whose windows are all closed is only remembered, and the user cannot see it. So it does not keep its key from
+    /// the others. It gets a free one when it comes back.
+    /// </summary>
+    private void TakeKey(Group g, int key)
+    {
+        if (key > 0) foreach (var o in Groups) if (o != g && o.Key == key) o.Key = null;
+        g.Key = key;
+    }
 
     /// <summary>The group that a number key leads to, as long as something of it is on the canvas.</summary>
     public Group? GroupWithKey(int key) => Groups.FirstOrDefault(g => g.Key == key && Members(g).Any());
@@ -514,7 +522,7 @@ public sealed class Workspace(Settings settings)
         while (Groups.Any(g => g.Name == $"Group {number}")) number++;
         var used = Groups.Select(g => g.Color).ToHashSet();
         var order = new[] { 5, 4, 2, 6, 3, 1 };
-        var group = new Group { Name = $"Group {number}", Color = order.FirstOrDefault(c => !used.Contains(c), order[number % order.Length]), Key = FreeKey() };
+        var group = new Group { Name = $"Group {number}", Color = order.FirstOrDefault(c => !used.Contains(c), order[number % order.Length]), Key = 0 };
 
         var bounds = Rect.Empty;
         foreach (var i in chosen) bounds.Union(BlockOf(i));
@@ -523,6 +531,7 @@ public sealed class Workspace(Settings settings)
         // Pull everything together so the frame does not stretch across unrelated windows.
         Arrange(InReadingOrder(chosen), new Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2), aspect);
         Prune();
+        TakeKey(group, Enumerable.Range(1, GroupKeys).FirstOrDefault(k => GroupWithKey(k) is null));
         MakeRoom(group);
         Commit();
         return group;
@@ -532,6 +541,8 @@ public sealed class Workspace(Settings settings)
     {
         Checkpoint();
         foreach (var i in Members(g).Where(IsFree).ToList()) i.Group = null;
+        // Also when closed windows still belong to it. Otherwise they would bring it back.
+        Groups.Remove(g);
         Prune();
         Commit();
     }
@@ -742,7 +753,14 @@ public sealed class Workspace(Settings settings)
         foreach (var i in list) Shift(i, by);
     }
 
-    private void Prune() => Groups.RemoveAll(g => !Members(g).Any() && _waiting.All(w => w.Group != g.Id));
+    /// <summary>Forgets groups that nothing belongs to any more, and gives a key to those that came back without one or are from an older version.</summary>
+    private void Prune()
+    {
+        Groups.RemoveAll(g => !Members(g).Any() && _waiting.All(w => w.Group != g.Id));
+        // Not the key of a remembered group: after a restart the windows come back one by one, and each group should find its key again.
+        foreach (var g in Groups.Where(g => g.Key is null && Members(g).Any()))
+            if (Enumerable.Range(1, GroupKeys).FirstOrDefault(k => Groups.All(o => o.Key != k)) is > 0 and var free) g.Key = free;
+    }
 
     // ---- Following the real windows ----
 
@@ -916,13 +934,12 @@ public sealed class Workspace(Settings settings)
         e.Path == w.Path && (e.Handle == w.Handle && e.Pid == w.Pid || !sameHandle && e.Title == w.Title);
 
     /// <summary>Brings back the last canvas. Windows that are not open yet are placed as soon as they appear.</summary>
-    public double[]? Load()
+    public double[]? Load() => Load(Store.Load<LayoutFile>("layout.json"));
+
+    internal double[]? Load(LayoutFile file)
     {
-        var file = Store.Load<LayoutFile>("layout.json");
         _waiting = [.. file.Cards.Where(e => e.Seen > DateTime.UtcNow.AddDays(-14))];
         Groups.AddRange(file.Groups);
-        // Groups from older versions have no keys yet.
-        foreach (var g in Groups) g.Key ??= FreeKey();
         RestoreNotes([.. file.Notes.Where(n => n.Text.Length > 0)]);
         // Exact windows first, so two windows with the same title cannot swap places.
         foreach (var entry in _waiting.ToList())

@@ -10,7 +10,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>WindowManager</AssemblyName>
     <RootNamespace>WindowManager</RootNamespace>
-    <Version>0.5.1</Version>
+    <Version>0.5.2</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <TieredPGO>true</TieredPGO>

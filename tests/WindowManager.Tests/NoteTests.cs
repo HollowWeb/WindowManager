@@ -224,6 +224,69 @@ public class NoteTests
         Assert.Equal(5, _space.CreateGroup([Card(95000, 0)], 1)!.Key);
     }
 
+    /// <summary>Starts with groups whose windows are all closed, one for each key.</summary>
+    private Group[] Remembered(params int?[] keys)
+    {
+        var groups = keys.Select(k => new Group { Name = "Closed", Key = k }).ToArray();
+        _space.Load(new LayoutFile { Groups = [.. groups], Cards = [.. groups.Select(g => new LayoutFile.CardEntry { Path = "closed.exe", Group = g.Id, Seen = DateTime.UtcNow })] });
+        Assert.Equal(groups, _space.Groups);
+        return groups;
+    }
+
+    [Fact]
+    public void A_group_whose_windows_are_closed_does_not_keep_its_number_from_a_new_one()
+    {
+        var closed = Remembered(2)[0];
+        var one = _space.CreateGroup([Card(0, 0)], 1)!;
+        var three = _space.CreateGroup([Card(4000, 0)], 1)!;
+        _space.SetKey(three, 3);
+        closed.Key = 2;
+
+        var fresh = _space.CreateGroup([Card(8000, 0)], 1)!;
+        Assert.Equal(2, fresh.Key);
+        Assert.Same(fresh, _space.GroupWithKey(2));
+        Assert.Null(closed.Key);
+
+        // Its window is back. The others keep their numbers.
+        Card(12000, 0).Group = closed;
+        _space.Tidy(1.6);
+        _space.Ungroup(three);
+        Assert.Equal((1, 2, 3), (one.Key, fresh.Key, closed.Key));
+    }
+
+    [Fact]
+    public void A_number_that_nobody_sees_in_use_can_be_chosen_without_swapping()
+    {
+        var closed = Remembered(2)[0];
+        var group = _space.CreateGroup([Card(0, 0)], 1)!;
+        _space.SetKey(group, 2);
+        Assert.Equal(2, group.Key);
+        Assert.Null(closed.Key);
+        _space.Undo();
+        Assert.Equal(2, _space.Groups.Single(g => g.Id == closed.Id).Key);
+    }
+
+    [Fact]
+    public void A_group_that_comes_back_leaves_the_numbers_of_the_closed_ones_alone()
+    {
+        // After a restart: every group is only remembered until its window opens.
+        var groups = Remembered(1, null, 2);
+        Card(0, 0).Group = groups[1];
+        _space.Remove([Card(4000, 0)]);
+        Assert.Equal([1, 3, 2], groups.Select(g => g.Key!.Value));
+    }
+
+    [Fact]
+    public void Ungrouping_forgets_a_group_even_when_closed_windows_belonged_to_it()
+    {
+        var group = Remembered(1)[0];
+        Card(0, 0).Group = group;
+        _space.Ungroup(group);
+        Assert.Empty(_space.Groups);
+        _space.Undo();
+        Assert.Equal(1, Assert.Single(_space.Groups).Key);
+    }
+
     [Theory]
     [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)]
     public void A_long_session_with_notes_never_overlaps(int seed)

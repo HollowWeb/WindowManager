@@ -162,6 +162,28 @@ public class CanvasTests
     });
 
     [Fact]
+    public void The_number_menu_offers_free_numbers_and_swaps_only_with_groups_on_the_canvas() => OnUiThread(() =>
+    {
+        var settings = new Settings();
+        var space = new Workspace(settings);
+        var closed = new Group { Name = "Closed", Key = 2 };
+        space.Load(new LayoutFile { Groups = [closed], Cards = [new() { Path = "closed.exe", Group = closed.Id, Seen = DateTime.UtcNow }] });
+        Group Group(double x) { var c = new Card(new AppWindow(-1, 1, "", "Test", "Test")) { X = x, Size = new Size(1000, 600) }; space.Cards.Add(c); return space.CreateGroup([c], 1)!; }
+        var (one, other) = (Group(0), Group(4000));
+        space.SetKey(other, 3);
+        closed.Key = 2;
+        var canvas = new CanvasView();
+        canvas.Attach(space, settings);
+
+        System.Windows.Controls.MenuItem[] Menu() => [.. canvas.NumberMenu(one).Items.Cast<System.Windows.Controls.MenuItem>()];
+        Assert.Equal(["1  (this group)", "2", $"3  (swap with {other.Name})", "4", "5", "6", "7", "8", "9", "No number"], Menu().Select(m => m.Header));
+        Menu()[1].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+        Assert.Equal((2, 3), (one.Key, other.Key));
+        Menu()[2].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+        Assert.Equal((3, 2), (one.Key, other.Key));
+    });
+
+    [Fact]
     public void A_notification_lights_up_the_windows_of_that_app()
     {
         var space = new Workspace(new Settings());

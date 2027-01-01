@@ -106,7 +106,7 @@
                         <ComboBox x:Name="GroupBox" DockPanel.Dock="Right" VerticalAlignment="Center" Width="180" SelectionChanged="OnChanged" AutomationProperties.Name="Go to a group">
                             <ComboBoxItem Content="Alt + 1 to 9" /><ComboBoxItem Content="Ctrl + Shift + 1 to 9" /><ComboBoxItem Content="Off" />
                         </ComboBox>
-                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Go to a group" /><TextBlock Style="{StaticResource About}" Text="Each group shows its number. Right-click its title to choose another one." /></StackPanel>
+                        <StackPanel Style="{StaticResource Texts}"><TextBlock Style="{StaticResource Name}" Text="Go to a group" /><TextBlock Style="{StaticResource About}" Text="Each group shows its number. Click the number to choose another one." /></StackPanel>
                     </DockPanel>
                     <TextBlock x:Name="Problem" Foreground="#E5534B" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,4,0,0" />
                 </StackPanel>

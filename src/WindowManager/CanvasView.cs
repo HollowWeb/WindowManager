@@ -22,7 +22,7 @@ public sealed class CanvasView : FrameworkElement
     private const double HeaderMax = 34;
 
     private enum Mode { None, Pan, PressCard, DragCards, PressGroup, DragGroup, Select, PressButton, PressPicture, Touch, Resize, Widen }
-    private enum Part { None, Card, Note, Close, Fold, Mark, Write, Edge, Group, GroupFold, GroupOpen }
+    private enum Part { None, Card, Note, Close, Fold, Mark, Write, Edge, Group, GroupNumber, GroupFold, GroupOpen }
     private readonly record struct Hit(Part Part, Item? Item = null, Group? Group = null, Edges Edges = Edges.None)
     {
         public Card? Card => Item as Card;
@@ -250,7 +250,7 @@ public sealed class CanvasView : FrameworkElement
     public void JumpTo(int key)
     {
         CloseEditor();
-        if (_space.GroupWithKey(key) is not { } g) { Message?.Invoke($"No group has the key {key}."); return; }
+        if (_space.GroupWithKey(key) is not { } g) { Message?.Invoke($"No group has the number {key}."); return; }
         CancelDrag();
         var here = _overview ?? Now;
         if (_jump is { } last && last.Group == g && Now == last.There)
@@ -369,6 +369,14 @@ public sealed class CanvasView : FrameworkElement
         return (frame, new Rect(frame.X, frame.Y, frame.Width, height), height >= 16 * _dpi ? height : 0);
     }
 
+    /// <summary>The field with the number on a group's title, or an empty rectangle when it shows none.</summary>
+    private Rect NumberOf(Group g, Rect header)
+    {
+        if (g.Key is not > 0 || _settings.GroupKeys == GroupKeyChoice.Off) return Rect.Empty;
+        var side = Math.Round(header.Height * 0.62);
+        return new Rect(Math.Round(header.Left + header.Height * 0.224), Math.Round(header.Top + (header.Height - side) / 2), side, side);
+    }
+
     private bool IsHidden(Item c) => c.Group is { Folded: true } && !(_mode == Mode.DragCards && _dragStart.ContainsKey(c));
     private bool IsDragged(Item c) => _mode is Mode.DragCards or Mode.DragGroup && _dragStart.ContainsKey(c) || _sizing?.Card == c;
     private bool Matches(Note n) => _filter.Length == 0 || n.Text.Contains(_filter, StringComparison.CurrentCultureIgnoreCase);
@@ -454,13 +462,13 @@ public sealed class CanvasView : FrameworkElement
         var x = header.Left + pad;
         var middle = header.Top + header.Height / 2;
         var size = Math.Min(14 * _dpi, header.Height * 0.46);
-        if (g.Key is > 0 and { } key && _settings.GroupKeys != GroupKeyChoice.Off)
+        if (NumberOf(g, header) is { IsEmpty: false } cap)
         {
-            var side = Math.Round(header.Height * 0.62);
-            var cap = new Rect(Math.Round(x - pad * 0.3), Math.Round(middle - side / 2), side, side);
-            dc.DrawRoundedRectangle(color, null, cap, side * 0.22, side * 0.22);
-            var digit = Text(key.ToString(), Strong, size, p.OnAlert, side);
-            dc.DrawText(digit, Whole(cap.X + (side - digit.Width) / 2, middle - digit.Height / 2));
+            var round = cap.Width * 0.22;
+            if (_hover == new Hit(Part.GroupNumber, null, g)) dc.DrawRoundedRectangle(p.Text, null, Rect.Inflate(cap, 2 * _dpi, 2 * _dpi), round + 2 * _dpi, round + 2 * _dpi);
+            dc.DrawRoundedRectangle(color, null, cap, round, round);
+            var digit = Text(g.Key.ToString()!, Strong, size, p.OnAlert, cap.Width);
+            dc.DrawText(digit, Whole(cap.X + (cap.Width - digit.Width) / 2, middle - digit.Height / 2));
             x = cap.Right + pad * 0.8;
         }
         else
@@ -673,7 +681,7 @@ public sealed class CanvasView : FrameworkElement
             if (frame.IsEmpty || !header.Contains(p)) continue;
             if (p.X > header.Right - button) return new Hit(Part.GroupFold, null, g);
             if (p.X > header.Right - 2 * button) return new Hit(Part.GroupOpen, null, g);
-            return new Hit(Part.Group, null, g);
+            return new Hit(button > 0 && NumberOf(g, header).Contains(p) ? Part.GroupNumber : Part.Group, null, g);
         }
         return default;
     }
@@ -745,7 +753,7 @@ public sealed class CanvasView : FrameworkElement
                 Begin(Mode.PressCard);
                 break;
             case Part.Group when e.ClickCount == 2: Rename(_pressed.Group!); break;
-            case Part.Group: Select(_space.Members(_pressed.Group!)); Begin(Mode.PressGroup); break;
+            case Part.Group or Part.GroupNumber: Select(_space.Members(_pressed.Group!)); Begin(Mode.PressGroup); break;
             default: Begin(Mode.PressButton); break;
         }
         RequestFrame();
@@ -842,6 +850,7 @@ public sealed class CanvasView : FrameworkElement
                 Select([_pressed.Card!]);
                 if (_clickWrites) WriteByClick(_pressed.Card!); else GoTo(_pressed.Card!, true);
                 break;
+            case Mode.PressGroup when _pressed.Part == Part.GroupNumber: Show(NumberMenu(_pressed.Group!)); break;
             case Mode.DragCards: _space.Drop(drag!, ToWorld(p), Sticks); break;
             case Mode.DragGroup: _space.Drop(_pressed.Group!); break;
             case Mode.PressButton when HitTest(p) == _pressed: Press(_pressed); break;
@@ -919,6 +928,7 @@ public sealed class CanvasView : FrameworkElement
             Part.GroupFold => hit.Group!.Folded ? "Unfold the group" : "Fold the group into one bar",
             Part.GroupOpen => "Bring all windows of this group to the front",
             Part.Group => "Drag to move the group. Double-click to rename it." + (KeyOf(hit.Group!) is { } key ? $"\n{key} takes you here." : ""),
+            Part.GroupNumber => $"{KeyOf(hit.Group!)} takes you to this group.\nClick to choose another number.",
             Part.Card when _typing is not null => null,
             Part.Card => $"{hit.Card!.Window.Title}\n{hit.Card.Window.AppName}\n{Advice(hit.Card)}",
             _ => null,
@@ -1366,7 +1376,7 @@ public sealed class CanvasView : FrameworkElement
             menu.Items.Add(Item("Add a note", () => AddNote(null, g, default)));
             menu.Items.Add(Item("Rename…", () => Rename(g)));
             menu.Items.Add(new MenuItem { Header = "Colour", ItemsSource = Palette.Marks.Select((m, i) => Item(m.Name, () => _space.SetColor(g, i + 1), null, Palette.MarkBrush(i + 1))).ToList() });
-            if (_settings.GroupKeys != GroupKeyChoice.Off) menu.Items.Add(new MenuItem { Header = "Key", ItemsSource = KeyItems(g) });
+            if (_settings.GroupKeys != GroupKeyChoice.Off) menu.Items.Add(new MenuItem { Header = "Number", ItemsSource = NumberItems(g) });
             menu.Items.Add(Item(g.Folded ? "Unfold" : "Fold", () => _space.ToggleFold(g)));
             menu.Items.Add(new Separator());
             menu.Items.Add(Item("Ungroup (keep the windows)", () => _space.Ungroup(g)));
@@ -1395,11 +1405,13 @@ public sealed class CanvasView : FrameworkElement
     /// <summary>The shortcut that leads to a group, or null when it has none.</summary>
     private string? KeyOf(Group g) => g.Key is > 0 and { } key ? _settings.GroupKey(key) : null;
 
-    private List<MenuItem> KeyItems(Group g) =>
+    public ContextMenu NumberMenu(Group g) => new() { ItemsSource = NumberItems(g) };
+
+    private List<MenuItem> NumberItems(Group g) =>
     [
         .. Enumerable.Range(1, Workspace.GroupKeys).Select(k => Item(
-            _space.Groups.FirstOrDefault(o => o.Key == k) is not { } owner ? $"{k}" : owner == g ? $"{k}  (this group)" : $"{k}  (swap with {owner.Name})", () => _space.SetKey(g, k), _settings.GroupKey(k))),
-        Item("No key", () => _space.SetKey(g, 0)),
+            _space.GroupWithKey(k) is not { } owner ? $"{k}" : owner == g ? $"{k}  (this group)" : $"{k}  (swap with {owner.Name})", () => _space.SetKey(g, k), _settings.GroupKey(k))),
+        Item("No number", () => _space.SetKey(g, 0)),
     ];
 
     // ---- Notes ----
